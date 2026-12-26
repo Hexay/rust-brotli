@@ -262,6 +262,8 @@ pub fn set_parameter(
         }
         BROTLI_PARAM_SIZE_HINT => params.size_hint = value as usize,
         BROTLI_PARAM_LARGE_WINDOW => params.large_window = value != 0,
+        BROTLI_PARAM_NPOSTFIX => params.dist.distance_postfix_bits = value,
+        BROTLI_PARAM_NDIRECT => params.dist.num_direct_distance_codes = value,
         BROTLI_PARAM_AVOID_DISTANCE_PREFIX_SEARCH => {
             params.avoid_distance_prefix_search = value != 0
         }
@@ -305,6 +307,8 @@ pub(crate) fn encoder_parameter_from_u32(selector: u32) -> Option<BrotliEncoderP
         }
         x if x == BROTLI_PARAM_SIZE_HINT as u32 => BROTLI_PARAM_SIZE_HINT,
         x if x == BROTLI_PARAM_LARGE_WINDOW as u32 => BROTLI_PARAM_LARGE_WINDOW,
+        x if x == BROTLI_PARAM_NPOSTFIX as u32 => BROTLI_PARAM_NPOSTFIX,
+        x if x == BROTLI_PARAM_NDIRECT as u32 => BROTLI_PARAM_NDIRECT,
         x if x == BROTLI_PARAM_Q9_5 as u32 => BROTLI_PARAM_Q9_5,
         x if x == BROTLI_METABLOCK_CALLBACK as u32 => BROTLI_METABLOCK_CALLBACK,
         x if x == BROTLI_PARAM_STRIDE_DETECTION_QUALITY as u32 => {

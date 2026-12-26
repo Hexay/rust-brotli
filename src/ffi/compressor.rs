@@ -596,6 +596,62 @@ mod test {
         }
     }
 
+    #[cfg(feature = "std")]
+    #[test]
+    fn test_distance_parameters_are_used() {
+        use brotli_decompressor::ffi::BrotliDecoderDecompress;
+        const QUALITY: u32 = 1;
+        const NPOSTFIX: u32 = 7;
+        const NDIRECT: u32 = 8;
+        let mut input = [0u8; 20000];
+        let mut seed = 1u32;
+        for (i, byte) in input.iter_mut().enumerate() {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
+            *byte = if i % 16 < 12 {
+                (i % 16) as u8
+            } else {
+                (seed >> 16) as u8
+            };
+        }
+        let compress = |npostfix, ndirect| unsafe {
+            let state = BrotliEncoderCreateInstance(None, None, core::ptr::null_mut());
+            assert_eq!(CBrotliEncoderSetParameter(state, QUALITY, 5), 1);
+            assert_eq!(CBrotliEncoderSetParameter(state, NPOSTFIX, npostfix), 1);
+            assert_eq!(CBrotliEncoderSetParameter(state, NDIRECT, ndirect), 1);
+            let mut output = std::vec![0u8; 40000];
+            let (mut available_in, mut next_in) = (input.len(), input.as_ptr());
+            let (mut available_out, mut next_out) = (output.len(), output.as_mut_ptr());
+            assert_eq!(
+                BrotliEncoderCompressStream(
+                    state,
+                    BrotliEncoderOperation::BROTLI_OPERATION_FINISH,
+                    &mut available_in,
+                    &mut next_in,
+                    &mut available_out,
+                    &mut next_out,
+                    core::ptr::null_mut(),
+                ),
+                1
+            );
+            assert_eq!(BrotliEncoderIsFinished(state), 1);
+            BrotliEncoderDestroyInstance(state);
+            let size = output.len() - available_out;
+            output.truncate(size);
+
+            let mut decoded = [0u8; 20000];
+            let mut decoded_size = decoded.len();
+            BrotliDecoderDecompress(
+                output.len(),
+                output.as_ptr(),
+                &mut decoded_size,
+                decoded.as_mut_ptr(),
+            );
+            assert_eq!(&decoded[..decoded_size], &input[..]);
+            output
+        };
+        assert_ne!(compress(0, 0), compress(3, 120));
+    }
+
     // A mode value outside 0..=6 used to form an invalid BrotliEncoderMode
     // discriminant. It now falls back to generic, like the parameter setter.
     #[cfg(feature = "std")]
