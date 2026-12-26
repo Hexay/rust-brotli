@@ -1446,6 +1446,9 @@ fn should_compress(
     const K_SAMPLE_RATE: u32 = 13;
     const K_MIN_ENTROPY: floatX = 7.92;
 
+    if bytes <= 2 {
+        return false;
+    }
     if num_commands < (bytes >> 8) + 2 && num_literals as floatX > 0.99 * bytes as floatX {
         let mut literal_histo = [0u32; 256];
         let bit_cost_threshold = (bytes as floatX) * K_MIN_ENTROPY / (K_SAMPLE_RATE as floatX);
